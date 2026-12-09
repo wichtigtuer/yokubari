@@ -6,6 +6,12 @@ export const BONUS_EGG_COUNT = 4;
 /** Hatched creatures needed before the bonus round is offered (spec §12.1 extras). */
 export const BONUS_HATCH_THRESHOLD = 10;
 
+/** Ticks per bonus egg: the length of one shrinking timing bar (2 s at 60 Hz). */
+export const BONUS_EGG_TICKS = 120;
+
+/** The bonus round as the shell runs it: core state plus the current egg's remaining ticks. */
+export type BonusRound = Readonly<{ state: BonusState; ticksLeft: number }>;
+
 /** Which of the four bonus eggs is on screen. */
 export type BonusEggIndex = 0 | 1 | 2 | 3;
 
@@ -22,6 +28,11 @@ const NEXT_EGG: readonly BonusEggIndex[] = [1, 2, 3, 3];
 /** The bonus round opens on the first egg with its timing window open. */
 export function createBonusState(): BonusState {
     return { eggIndex: 0, rewards: [], windowOpen: true };
+}
+
+/** A fresh round: first egg, full timing bar. */
+export function createBonusRound(): BonusRound {
+    return { state: createBonusState(), ticksLeft: BONUS_EGG_TICKS };
 }
 
 /** The bonus round is offered after an endless game over with enough hatches (spec §12.1 extras). */

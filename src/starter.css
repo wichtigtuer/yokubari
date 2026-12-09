@@ -151,3 +151,10 @@ button:disabled {
 .screen-overlay p {
     margin: 8px 0;
 }
+
+.bonus-bar {
+    height: 0.6rem;
+    margin-inline: auto;
+    background: #ffd75e;
+    transition: width 100ms linear;
+}

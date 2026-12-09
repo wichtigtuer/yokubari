@@ -1,5 +1,6 @@
 import type { Phase } from './contracts/types';
 import type { Shell } from './shell/session';
+import { bonusScreen } from './render/bonus-view';
 
 function overlay(lines: readonly string[]): HTMLElement {
     const element = document.createElement('div');
@@ -44,8 +45,16 @@ function matchResultScreen(shell: Shell): HTMLElement {
     return overlay(['Match Over']);
 }
 
+/** The bonus-round overlay, or a placeholder when no round is running. */
+function bonusRoundScreen(shell: Shell): HTMLElement {
+    if (shell.bonus.type === 'some') {
+        return bonusScreen(shell.bonus.value);
+    }
+    return overlay(['Bonus Round']);
+}
+
 const SCREENS: Readonly<Record<Phase, (shell: Shell) => HTMLElement>> = {
-    'bonus-round': () => overlay(['Bonus Round']),
+    'bonus-round': bonusRoundScreen,
     'game-over': gameOverScreen,
     'match-result': matchResultScreen,
     menu: menuScreen,
@@ -74,6 +83,15 @@ function tokensKey(shell: Shell): string {
     return `${tokens.left}:${tokens.right}`;
 }
 
+/** The bonus round's bar position for the key, or a marker when no round is running. */
+function bonusKey(shell: Shell): string {
+    if (shell.bonus.type === 'none') {
+        return 'none';
+    }
+    const { state, ticksLeft } = shell.bonus.value;
+    return `${state.eggIndex}:${state.rewards.length}:${ticksLeft}`;
+}
+
 /** Everything the overlay shows; a change in any part means the screen needs a rebuild. */
 function screenKey(shell: Shell): string {
     return [
@@ -84,7 +102,8 @@ function screenKey(shell: Shell): string {
         shell.menu.level,
         shell.menu.mode,
         shell.menu.speed,
-        tokensKey(shell)
+        tokensKey(shell),
+        bonusKey(shell)
     ].join('|');
 }
 

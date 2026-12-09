@@ -3,13 +3,14 @@ import type { BoardState, CursorPair, ObjectId, Progression } from '../contracts
 import { INITIAL_SCORE, applyTickEvents } from '../game/score';
 import type { SideInput, VersusEvent, VersusState } from '../game/versus';
 import { adjustMenuField, defaultMenuParams } from '../game/menu';
-import { advanceRamp, batchSpawned, initialProgression, registerFallen } from '../game/progression';
 import { createVersus, startRound, tickVersus } from '../game/versus';
 import { generatePrefill, isStageCleared, stageBonus } from '../game/stage';
 import { initialApp, transition } from '../game/phases';
+import { maybeEnterBonus, pressBonusEgg, skipBonus, stepBonus } from './bonus-shell';
 import { moveCursorLeft, moveCursorRight } from '../game/cursor';
 import { none, some } from '../utils/result';
-import type { FallContext } from '../game/gravity';
+import { settleProgression, soloContext } from './tick-context';
+import type { BonusRound } from '../game/bonus';
 import { GAME_CONFIG } from '../contracts/config';
 import type { InputAction } from '../input';
 import type { MenuParams } from '../game/menu';
@@ -18,6 +19,7 @@ import type { Rng } from '../utils/random';
 import type { ScoreState } from '../game/score';
 import { createEmptyBoard } from '../game/board';
 import { createRng } from '../utils/random';
+import { initialProgression } from '../game/progression';
 import { swapTrays } from '../game/swap';
 import { tickBoard } from '../game/tick';
 
@@ -28,6 +30,7 @@ const INITIAL_CURSOR: CursorPair = 1;
 export type Shell = {
     app: App;
     board: BoardState;
+    bonus: Option<BonusRound>;
     cursor: CursorPair;
     dirty: boolean;
     lastSwap: Option<Readonly<{ carried: readonly ObjectId[]; pair: CursorPair }>>;
@@ -48,6 +51,7 @@ export function createShell(seed: number): Shell {
     return {
         app: initialApp(),
         board: createEmptyBoard(),
+        bonus: none(),
         cursor: INITIAL_CURSOR,
         dirty: true,
         lastSwap: none(),
@@ -92,40 +96,17 @@ function setupGame(shell: Shell): void {
     setupStage(shell, 1);
 }
 
-/** The progression after a tick: count landings, ramp up, and consume an armed level-up batch. */
-function settleProgression(
-    progression: Progression,
-    result: Readonly<{ events: readonly { type: string }[]; landedCount: number }>
-): Progression {
-    const counted = registerFallen(progression, result.landedCount, GAME_CONFIG);
-    const ramped = advanceRamp(counted, GAME_CONFIG);
-    if (result.events.some((event) => event.type === 'batch-spawned')) {
-        return batchSpawned(ramped, GAME_CONFIG);
-    }
-    return ramped;
-}
-
 /** Game-over and stage-clear detection after a solo tick (spec §12.2). */
 function settleSoloOutcome(shell: Shell, events: readonly { type: string }[]): void {
     if (events.some((event) => event.type === 'game-over')) {
         applyEvent(shell, { type: 'game-over' });
+        maybeEnterBonus(shell);
         return;
     }
     if (isStageCleared(shell.board)) {
         shell.score = { ...shell.score, score: shell.score.score + stageBonus(shell.stage, GAME_CONFIG) };
         applyEvent(shell, { type: 'stage-cleared' });
     }
-}
-
-/** The fall context for the solo board: input flags plus what the progression armed. */
-function soloContext(shell: Shell): FallContext {
-    return {
-        batchSize: shell.progression.pendingBatchSize,
-        level: shell.progression.level,
-        rampCounter: shell.progression.rampCounter,
-        softDrop: shell.softDrop,
-        speedMode: shell.menu.speed
-    };
 }
 
 /** One solo core tick: board, score, progression, then the round-level outcomes. */
@@ -166,6 +147,10 @@ function tickVersusShell(shell: Shell, versus: VersusState): void {
 
 /** Advances the running session by one fixed tick. */
 export function step(shell: Shell): void {
+    if (shell.app.phase === 'bonus-round' && shell.bonus.type === 'some') {
+        stepBonus(shell, shell.bonus.value);
+        return;
+    }
     if (shell.versus.type === 'some') {
         tickVersusShell(shell, shell.versus.value);
         return;
@@ -197,6 +182,7 @@ function startFromStageClear(shell: Shell): void {
 }
 
 const START_PHASES: Readonly<Record<string, (shell: Shell) => void>> = {
+    'bonus-round': skipBonus,
     menu: startFromMenu,
     paused: (shell) => {
         applyEvent(shell, { type: 'start-pressed' });
@@ -246,11 +232,8 @@ function activeBoard(shell: Shell): BoardState {
     return shell.board;
 }
 
-/** The swap button: exchanges the trays under the cursor of the running session (spec §6). */
-function handleSwap(shell: Shell): void {
-    if (shell.app.phase !== 'playing' || shell.swapLock) {
-        return;
-    }
+/** Exchanges the trays under the cursor of the running session (spec §6). */
+function applyBoardSwap(shell: Shell): void {
     const swapped = swapTrays(activeBoard(shell), shell.cursor, GAME_CONFIG);
     if (shell.versus.type === 'some') {
         const versus = shell.versus.value;
@@ -261,6 +244,18 @@ function handleSwap(shell: Shell): void {
     }
     shell.lastSwap = some({ carried: swapped.carried, pair: shell.cursor });
     shell.dirty = true;
+}
+
+/** The swap button: a press on the current bonus egg, or the tray swap while playing (spec §6). */
+function handleSwap(shell: Shell): void {
+    if (shell.app.phase === 'bonus-round' && shell.bonus.type === 'some') {
+        pressBonusEgg(shell, shell.bonus.value);
+        return;
+    }
+    if (shell.app.phase !== 'playing' || shell.swapLock) {
+        return;
+    }
+    applyBoardSwap(shell);
 }
 
 /** Held soft drop arrives through onSoftDrop; the discrete action is deliberately a no-op. */

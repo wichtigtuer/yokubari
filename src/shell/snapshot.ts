@@ -1,10 +1,19 @@
-import type { SessionSnapshot, SideSnapshot, SoloSnapshot } from '../test-api';
+import type { BonusSnapshot, SessionSnapshot, SideSnapshot, SoloSnapshot } from '../test-api';
 import type { Shell } from './session';
 import type { VersusState } from '../game/versus';
+
+function bonusSnapshot(shell: Shell): BonusSnapshot | 'none' {
+    if (shell.bonus.type === 'none') {
+        return 'none';
+    }
+    const { state, ticksLeft } = shell.bonus.value;
+    return { eggIndex: state.eggIndex, rewards: state.rewards, ticksLeft };
+}
 
 function soloSnapshot(shell: Shell): SoloSnapshot {
     return {
         board: shell.board,
+        bonus: bonusSnapshot(shell),
         cursor: shell.cursor,
         hatched: shell.score.hatched,
         level: shell.progression.level,

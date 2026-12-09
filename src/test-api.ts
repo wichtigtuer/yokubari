@@ -1,9 +1,17 @@
 import type { BoardState, PendingObject, Phase } from './contracts/types';
 import type { AppBase } from 'playcanvas';
 
+/** What the test API reports about the bonus round, while it runs. */
+export type BonusSnapshot = Readonly<{
+    eggIndex: number;
+    rewards: readonly number[];
+    ticksLeft: number;
+}>;
+
 /** What the test API reports about the solo board. */
 export type SoloSnapshot = Readonly<{
     board: BoardState;
+    bonus: BonusSnapshot | 'none';
     cursor: number;
     hatched: number;
     level: number;

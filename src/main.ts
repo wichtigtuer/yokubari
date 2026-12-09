@@ -194,7 +194,7 @@ attachInput(globalThis.window, {
 
 let accumulator = 0;
 appElement.app?.on('update', (dt: number) => {
-    if (shell.app.phase === 'playing') {
+    if (shell.app.phase === 'playing' || shell.app.phase === 'bonus-round') {
         accumulator += dt;
         while (accumulator >= FIXED_DT) {
             step(shell);
