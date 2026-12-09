@@ -16,6 +16,7 @@ import { dispatchCommand } from './shell/commands';
 import { renderScreens } from './screens';
 import { sessionSnapshot } from './shell/snapshot';
 import { syncBoardView } from './render/board-view';
+import { syncTrayHighlight } from './render/tray-highlight';
 import { whenReady } from '@playcanvas/web-components';
 
 // Logical ticks per second; the frame loop accumulates real time into fixed steps
@@ -28,6 +29,7 @@ type ViewRefs = Readonly<{
     right: HTMLElement;
     screens: HTMLElement;
     solo: HTMLElement;
+    trays: HTMLElement;
 }>;
 
 /** The board root the active session renders into (versus input drives the left board). */
@@ -97,6 +99,15 @@ function renderSolo(shell: Shell, view: ViewRefs): void {
     renderHud(view.hud, hudModel(shell));
 }
 
+/** The cursor pair the trays should glow for: only while a solo game is running or paused. */
+function trayCursor(shell: Shell): Option<CursorPair> {
+    const soloPlay = shell.versus.type === 'none' && (shell.app.phase === 'playing' || shell.app.phase === 'paused');
+    if (soloPlay) {
+        return some(shell.cursor);
+    }
+    return none();
+}
+
 /** Syncs the rendered entities and the HUD text from the current state (read-only render). */
 function render(shell: Shell, view: ViewRefs): void {
     if (shell.versus.type === 'some') {
@@ -108,6 +119,7 @@ function render(shell: Shell, view: ViewRefs): void {
         tween = advanceSwap(activeRoot(shell, view), tween.value);
         shell.swapLock = tween.type === 'some';
     }
+    syncTrayHighlight(view.trays, trayCursor(shell), GAME_CONFIG);
     renderScreens(view.screens, shell);
     shell.dirty = false;
 }
@@ -182,10 +194,11 @@ function selectHatchedPreset(isTestMode: boolean): number {
 }
 
 const appElement = await whenReady<AppElement>('pc-app');
-const [solo, left, right] = await Promise.all([
+const [solo, left, right, trays] = await Promise.all([
     whenReady<EntityElement>('pc-entity[name="board-root-solo"]'),
     whenReady<EntityElement>('pc-entity[name="board-root-left"]'),
-    whenReady<EntityElement>('pc-entity[name="board-root-right"]')
+    whenReady<EntityElement>('pc-entity[name="board-root-right"]'),
+    whenReady<EntityElement>('pc-entity[name="trays-solo"]')
 ]);
 const hud = requireElement('hud');
 const screens = requireElement('screens');
@@ -193,7 +206,7 @@ const screens = requireElement('screens');
 // Test mode: ?test=1 on a dev server started with VITE_TEST_MODE=1 exposes window.__pcTestApi
 const testMode = new URLSearchParams(globalThis.location.search).get('test') === '1';
 const shell = createShell(selectSeed(testMode), selectHatchedPreset(testMode));
-const view: ViewRefs = { hud, left, right, screens, solo };
+const view: ViewRefs = { hud, left, right, screens, solo, trays };
 
 attachInput(globalThis.window, {
     onAction: (action) => {
