@@ -69,16 +69,64 @@ function boxElement(kind: Falling, position: Position, name: string): HTMLElemen
     return entity;
 }
 
+/** The named placements a board wants on screen: resting stacks plus falling objects. */
+function desiredPlacements(
+    board: BoardState,
+    config: GameConfig
+): Map<string, Readonly<{ kind: Falling; position: Position }>> {
+    const desired = new Map<string, Readonly<{ kind: Falling; position: Position }>>();
+    for (const placement of stackPlacements(board, config)) {
+        desired.set(`stack-${placement.column}-${placement.row}`, {
+            kind: placement.kind,
+            position: placement.position
+        });
+    }
+    for (const placement of fallingPlacements(board, config)) {
+        desired.set(`falling-${placement.id}`, { kind: placement.kind, position: placement.position });
+    }
+    return desired;
+}
+
+/** Updates one entity's position and material in place; attribute changes are cheap. */
+function updateElement(entity: Element, kind: Falling, position: Position): void {
+    entity.setAttribute('position', position.join(' '));
+    const material = entity.querySelector('pc-render')?.getAttribute('material');
+    if (material !== kindMaterialId(kind)) {
+        entity.replaceChildren(boxRender(kind));
+    }
+}
+
+/** A named placement's kind and position. */
+type Desired = Map<string, Readonly<{ kind: Falling; position: Position }>>;
+
+/** Updates kept children in place, removes stale ones, and consumes their entries from `desired`. */
+function syncExisting(root: HTMLElement, desired: Desired): void {
+    const removals: Element[] = [];
+    for (const child of root.children) {
+        const name = child.getAttribute('name') ?? '';
+        const placement = desired.get(name);
+        if (placement) {
+            updateElement(child, placement.kind, placement.position);
+            desired.delete(name);
+        } else {
+            removals.push(child);
+        }
+    }
+    for (const child of removals) {
+        child.remove();
+    }
+}
+
 /**
- * Rebuilds the entities under `root` from the board: resting stacks plus falling objects
- * (named `falling-<id>` so the swap tween can find them). Render-only — no game rules here.
+ * Syncs the entities under `root` with the board, reusing elements by name (`stack-<col>-<row>`,
+ * `falling-<id>`): positions and materials update in place, new placements append, stale ones
+ * leave. Rebuilding from scratch every tick destroyed and recreated every engine entity, which
+ * flickered badly. Render-only — no game rules here.
  */
 export function syncBoardView(root: HTMLElement, board: BoardState, config: GameConfig): void {
-    const resting = stackPlacements(board, config).map((placement) =>
-        boxElement(placement.kind, placement.position, `stack-${placement.column}-${placement.row}`)
-    );
-    const falling = fallingPlacements(board, config).map((placement) =>
-        boxElement(placement.kind, placement.position, `falling-${placement.id}`)
-    );
-    root.replaceChildren(...resting, ...falling);
+    const desired = desiredPlacements(board, config);
+    syncExisting(root, desired);
+    for (const [name, placement] of desired) {
+        root.append(boxElement(placement.kind, placement.position, name));
+    }
 }

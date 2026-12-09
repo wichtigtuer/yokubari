@@ -11,12 +11,13 @@ export type InputHandlers = Readonly<{
 }>;
 
 const KEY_ACTIONS: Readonly<Record<string, InputAction>> = {
+    // KeyboardEvent.key for the space bar is a literal space, 'Space' is its event.code
+    ' ': 'swap',
     ArrowDown: 'soft-drop',
     ArrowLeft: 'cursor-left',
     ArrowRight: 'cursor-right',
     ArrowUp: 'menu-field',
-    Enter: 'start',
-    Space: 'swap'
+    Enter: 'start'
 };
 
 /** The action a key maps to, if any (spec §5). Pure, so the mapping is unit-testable. */

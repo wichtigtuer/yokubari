@@ -1,5 +1,5 @@
 import type { BoardState, FallingObject, StackItem } from '../contracts/types';
-import { columnX, fallingPlacements, fallingY, rowY, stackPlacements } from './board-view';
+import { columnX, fallingPlacements, fallingY, rowY, stackPlacements, syncBoardView } from './board-view';
 import { describe, expect, it } from 'vite-plus/test';
 import { GAME_CONFIG } from '../contracts/config';
 import { toObjectId } from '../contracts/types';
@@ -70,5 +70,46 @@ describe('fallingPlacements', () => {
             { id: toObjectId(9), kind: 'cap', position: [columnX(1, GAME_CONFIG), fallingY(8), 0] },
             { id: toObjectId(10), kind: 'm3', position: [columnX(3, GAME_CONFIG), fallingY(5.5), 0] }
         ]);
+    });
+});
+
+const reuseBoard = (): BoardState =>
+    boardWith([['m0'], [], [], []], [{ column: 1, id: toObjectId(9), kind: 'cap', y: 8 }]);
+
+const descendedBoard = (): BoardState =>
+    boardWith([['base'], [], [], []], [{ column: 1, id: toObjectId(9), kind: 'cap', y: 6 }]);
+
+describe('syncBoardView', () => {
+    it('reuses named elements across syncs instead of rebuilding them (no flicker)', () => {
+        // Arrange: a board with one resting item and one falling object
+        const root = document.createElement('div');
+        syncBoardView(root, reuseBoard(), GAME_CONFIG);
+        const fallingElement = root.querySelector('pc-entity[name="falling-9"]');
+        const stackElement = root.querySelector('pc-entity[name="stack-0-0"]');
+
+        // Act: sync a second state where the object descended and the stack kind changed
+        syncBoardView(root, descendedBoard(), GAME_CONFIG);
+
+        // Assert: same element instances, position and material updated in place
+        expect(root.querySelector('pc-entity[name="falling-9"]')).toBe(fallingElement);
+        expect(fallingElement?.getAttribute('position')).toBe(`${columnX(1, GAME_CONFIG)} ${fallingY(6)} 0`);
+        expect(root.querySelector('pc-entity[name="stack-0-0"]')).toBe(stackElement);
+        expect(stackElement?.querySelector('pc-render')?.getAttribute('material')).toBe('mat-base');
+    });
+
+    it('removes stale placements and appends new ones', () => {
+        // Arrange
+        const first = boardWith([['m0'], ['m1'], [], []], []);
+        const root = document.createElement('div');
+        syncBoardView(root, first, GAME_CONFIG);
+
+        // Act: one column emptied, a new falling object arrives
+        const second = boardWith([['m0'], [], [], []], [{ column: 2, id: toObjectId(3), kind: 'm2', y: 8 }]);
+        syncBoardView(root, second, GAME_CONFIG);
+
+        // Assert
+        expect(root.querySelector('pc-entity[name="stack-1-0"]')).toBeNull();
+        expect(root.querySelector('pc-entity[name="falling-3"]')).not.toBeNull();
+        expect(root.querySelector('pc-entity[name="stack-0-0"]')).not.toBeNull();
     });
 });
