@@ -113,4 +113,28 @@ describe('transition end states (spec §13)', () => {
         expectPhase(appIn('round-result'), { type: 'advance' }, 'ready');
         expectPhase(appIn('round-result'), { type: 'match-decided' }, 'match-result');
     });
+
+    it('walks the bonus round: game-over -> bonus-round -> game-over (Extras T3)', () => {
+        // Arrange / act / assert: enter when eligible, then skip or finish back to game-over
+        expectPhase(appIn('game-over'), { type: 'enter-bonus' }, 'bonus-round');
+        expectPhase(appIn('bonus-round'), { type: 'advance' }, 'game-over');
+    });
+
+    it('keeps the bonus round reachable only from game-over (Extras T4)', () => {
+        // Arrange: enter-bonus from anywhere but game-over, and non-advance events in bonus-round
+        const fromPlaying = transition(appIn('playing'), { type: 'enter-bonus' }, GAME_CONFIG);
+        const fromMenu = transition(appIn('menu'), { type: 'enter-bonus' }, GAME_CONFIG);
+        const pauseInBonus = transition(appIn('bonus-round'), { type: 'start-pressed' }, GAME_CONFIG);
+
+        // Assert: all rejected with the typed illegal-transition error
+        expect(fromPlaying).toEqual({
+            error: { event: 'enter-bonus', from: 'playing', reason: 'illegal-transition' },
+            type: 'error'
+        });
+        expect(fromMenu.type).toBe('error');
+        expect(pauseInBonus).toEqual({
+            error: { event: 'start-pressed', from: 'bonus-round', reason: 'illegal-transition' },
+            type: 'error'
+        });
+    });
 });

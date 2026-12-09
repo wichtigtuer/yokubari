@@ -14,6 +14,7 @@ export type AppEvent =
     | Readonly<{ type: 'stage-cleared' }>
     | Readonly<{ type: 'round-decided' }>
     | Readonly<{ type: 'match-decided' }>
+    | Readonly<{ type: 'enter-bonus' }>
     | Readonly<{ type: 'advance' }>;
 
 /** The application shell's phase state: where we are and what was chosen on the way. */
@@ -32,7 +33,9 @@ const SIMPLE_TRANSITIONS: readonly (readonly [Phase, AppEvent['type'], Phase])[]
     ['stage-clear', 'advance', 'ready'],
     ['playing', 'round-decided', 'round-result'],
     ['round-result', 'advance', 'ready'],
-    ['round-result', 'match-decided', 'match-result']
+    ['round-result', 'match-decided', 'match-result'],
+    ['game-over', 'enter-bonus', 'bonus-round'],
+    ['bonus-round', 'advance', 'game-over']
 ];
 
 /** The application boots into the title screen with no players chosen yet. */

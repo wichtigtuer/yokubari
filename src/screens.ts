@@ -45,6 +45,7 @@ function matchResultScreen(shell: Shell): HTMLElement {
 }
 
 const SCREENS: Readonly<Record<Phase, (shell: Shell) => HTMLElement>> = {
+    'bonus-round': () => overlay(['Bonus Round']),
     'game-over': gameOverScreen,
     'match-result': matchResultScreen,
     menu: menuScreen,

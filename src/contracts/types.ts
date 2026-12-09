@@ -39,6 +39,7 @@ export type Phase =
     | 'paused'
     | 'stage-clear'
     | 'game-over'
+    | 'bonus-round'
     | 'round-result'
     | 'match-result';
 
