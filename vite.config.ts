@@ -161,7 +161,7 @@ export default defineConfig({
                 }
             },
             {
-                files: ['src/input.ts', 'src/hud.ts', 'src/screens.ts', 'src/main.ts', 'src/shell/**'],
+                files: ['src/audio.ts', 'src/input.ts', 'src/hud.ts', 'src/screens.ts', 'src/main.ts', 'src/shell/**'],
                 rules: {
                     // 🚫 Shell modules: cohesive named exports, function declarations read better
                     'func-style': 'off',
@@ -200,6 +200,13 @@ export default defineConfig({
                     'typescript/prefer-readonly-parameter-types': 'off',
                     // 🚫 Computed board indices (column.length - 1) are not expressible with .at()
                     'unicorn/prefer-at': 'off'
+                }
+            },
+            {
+                files: ['src/audio.ts'],
+                rules: {
+                    // 🚫 Missing audio degrades to a logged warning + silence, per the extras spec
+                    'no-console': 'off'
                 }
             },
             {

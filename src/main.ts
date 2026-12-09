@@ -6,10 +6,12 @@ import { createShell, dispatchAction, step } from './shell/session';
 import { hudModel, renderHud } from './hud';
 import { none, some } from './utils/result';
 import { GAME_CONFIG } from './contracts/config';
+import type { MusicChoice } from './game/menu';
 import type { Option } from './utils/result';
 import type { Shell } from './shell/session';
 import type { SwapAnimation } from './render/swap-animation';
 import { attachInput } from './input';
+import { createMusicPlayer } from './audio';
 import { dispatchCommand } from './shell/commands';
 import { renderScreens } from './screens';
 import { sessionSnapshot } from './shell/snapshot';
@@ -122,6 +124,39 @@ function requireElement(id: string): HTMLElement {
     return created;
 }
 
+const music = createMusicPlayer(GAME_CONFIG);
+let lastMusic: MusicChoice = 'off';
+let lastPhase: Phase = 'title';
+
+/** Selects a new track when the menu's music value changes. */
+function syncTrack(shell: Shell): void {
+    if (shell.menu.music === lastMusic) {
+        return;
+    }
+    lastMusic = shell.menu.music;
+    music.select(shell.menu.music);
+}
+
+/** Pauses playback with the game and resumes it afterwards. */
+function syncPlayback(phase: Phase): void {
+    if (phase === lastPhase) {
+        return;
+    }
+    if (phase === 'paused') {
+        music.pause();
+    }
+    if (lastPhase === 'paused' && phase === 'playing') {
+        music.resume();
+    }
+    lastPhase = phase;
+}
+
+/** Drives the menu music from shell state: select on change, pause/resume with the pause phase. */
+function driveMusic(shell: Shell): void {
+    syncTrack(shell);
+    syncPlayback(shell.app.phase);
+}
+
 /** A fixed seed in test mode keeps replays deterministic; real games seed from the clock. */
 function selectSeed(isTestMode: boolean): number {
     if (!isTestMode) {
@@ -167,6 +202,7 @@ appElement.app?.on('update', (dt: number) => {
         }
     }
     render(shell, view);
+    driveMusic(shell);
 });
 
 // Playwright drives the game through window.__pcTestApi — a manual clock plus state and input
