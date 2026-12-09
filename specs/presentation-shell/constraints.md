@@ -6,3 +6,7 @@
 - **E2E is state-first (T-4):** assertions read `getState()`; screenshots only for static screens or frames frozen with `freezeForSnapshot()`.
 - **No new runtime dependencies** for rendering or UI.
 - **One swap per press:** OS key-repeat filtered in `src/input.ts` (spec §5).
+- **Entity reuse over rebuild:** board sync reuses `<pc-entity>` elements by stable names and mutates attributes in place; full `replaceChildren` rebuilds per tick are a defect (engine entity churn, flicker). The same applies to DOM overlays: HUD and screens rebuild only when their content changes.
+- **Key literals, not key codes:** the keyboard mapping is defined on `KeyboardEvent.key` values — space is `' '`, not `'Space'`. `dispatchInput` never exercises the mapping, so bindings are tested with real `KeyboardEvent`s.
+- **Cursor feedback is mandatory:** the active swap pair is highlighted whenever a solo game is playing or paused; a cursor that exists only in state is an incomplete feature.
+- **The clock gates on simulating phases:** `stepFrames` advances any phase that simulates (playing, bonus round), not just the `playing` phase literal.

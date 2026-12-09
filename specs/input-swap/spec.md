@@ -6,7 +6,7 @@ Implement the player's only verb: choosing a neighboring tray pair with a clampe
 
 ## User-visible behaviour
 
-- Left/Right moves the cursor between pairs (0,1), (1,2), (2,3), clamped at both ends; no wrap-around.
+- Left/Right moves the cursor between pairs (0,1), (1,2), (2,3), clamped at both ends; no wrap-around. The pair under the cursor is visually highlighted (see the presentation-shell spec); a cursor that exists only in state is an incomplete feature.
 - One Swap press performs exactly one swap; there is no auto-repeat.
 - Swapping exchanges complete stacks, preserving internal order; empty ↔ full is allowed.
 - A falling object in a swapped column is carried across when either stack reaches its altitude, otherwise it stays.
