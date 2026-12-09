@@ -13,7 +13,8 @@ const checks: readonly Check[] = [
     { args: ['run', 'lint'], command: 'pnpm', name: 'lint' },
     { args: ['run', 'typecheck'], command: 'pnpm', name: 'typecheck' },
     { args: ['run', 'test'], command: 'pnpm', name: 'test:unit' },
-    { args: ['run', 'test:e2e'], command: 'pnpm', name: 'test:e2e' }
+    { args: ['run', 'test:e2e'], command: 'pnpm', name: 'test:e2e' },
+    { args: ['run', 'check:build'], command: 'pnpm', name: 'build' }
 ];
 
 function runCheck({ name, command, args }: Check): Promise<void> {

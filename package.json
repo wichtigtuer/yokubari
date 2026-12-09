@@ -6,6 +6,7 @@
     "type": "module",
     "scripts": {
         "build": "vp build",
+        "check:build": "node scripts/check-build.ts",
         "coverage:e2e:prune": "rimraf .nyc_output coverage/e2e",
         "coverage:e2e:report": "nyc report",
         "dev": "vp dev --open",
