@@ -1,4 +1,5 @@
 import type { BoardState, PendingObject, Phase } from './contracts/types';
+import type { MenuField, MenuParams } from './game/menu';
 import type { AppBase } from 'playcanvas';
 
 /** What the test API reports about the bonus round, while it runs. */
@@ -28,7 +29,7 @@ export type SideSnapshot = Readonly<{
     score: number;
 }>;
 
-/** The running session: a solo game, a versus match, or none before the menu is confirmed. */
+/** The running session: a solo game, a versus match, or the pre-game screens with their menu. */
 export type SessionSnapshot =
     | Readonly<{ kind: 'solo'; solo: SoloSnapshot }>
     | Readonly<{
@@ -38,7 +39,7 @@ export type SessionSnapshot =
           round: number;
           tokens: Readonly<{ left: number; right: number }>;
       }>
-    | Readonly<{ kind: 'none' }>;
+    | Readonly<{ kind: 'none'; menu: MenuParams; menuField: MenuField }>;
 
 /** A clone of the observable game state: safe to assert on, never aliases live state. */
 export type GameStateSnapshot = Readonly<{

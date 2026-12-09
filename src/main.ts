@@ -169,6 +169,18 @@ function selectSeed(isTestMode: boolean): number {
     return Number(fromUrl);
 }
 
+/** Test mode may preset the hatched count (?hatched=N) so bonus-round tests stay short. */
+function selectHatchedPreset(isTestMode: boolean): number {
+    if (!isTestMode) {
+        return 0;
+    }
+    const fromUrl = new URLSearchParams(globalThis.location.search).get('hatched');
+    if (fromUrl === null) {
+        return 0;
+    }
+    return Number(fromUrl);
+}
+
 const appElement = await whenReady<AppElement>('pc-app');
 const [solo, left, right] = await Promise.all([
     whenReady<EntityElement>('pc-entity[name="board-root-solo"]'),
@@ -180,7 +192,7 @@ const screens = requireElement('screens');
 
 // Test mode: ?test=1 on a dev server started with VITE_TEST_MODE=1 exposes window.__pcTestApi
 const testMode = new URLSearchParams(globalThis.location.search).get('test') === '1';
-const shell = createShell(selectSeed(testMode));
+const shell = createShell(selectSeed(testMode), selectHatchedPreset(testMode));
 const view: ViewRefs = { hud, left, right, screens, solo };
 
 attachInput(globalThis.window, {
@@ -215,7 +227,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_TEST_MODE === '1' && testMode &&
             dispatchCommand(shell, input);
             render(shell, view);
         },
-        isPlaying: () => shell.app.phase === 'playing',
+        isPlaying: () => shell.app.phase === 'playing' || shell.app.phase === 'bonus-round',
         phase: (): Phase => shell.app.phase,
         snapshot: () => sessionSnapshot(shell),
         step: () => {

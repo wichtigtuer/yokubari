@@ -1,3 +1,4 @@
+import type { MenuField } from './game/menu';
 import type { Phase } from './contracts/types';
 import type { Shell } from './shell/session';
 import { bonusScreen } from './render/bonus-view';
@@ -20,9 +21,24 @@ function titleScreen(shell: Shell): HTMLElement {
     return overlay(['STACK ROUTING', `← ${PLAYER_LABELS[shell.playerChoice]} →`, 'Enter: start']);
 }
 
+/** One menu row: the active field carries a marker. */
+function fieldLine(field: MenuField, label: string, active: MenuField): string {
+    if (field === active) {
+        return `▸ ${label}`;
+    }
+    return `  ${label}`;
+}
+
 function menuScreen(shell: Shell): HTMLElement {
-    const { menu } = shell;
-    return overlay([`Mode ${menu.mode} · Level ${menu.level} · Speed ${menu.speed}`, '← →: level', 'Enter: confirm']);
+    const { menu, menuField } = shell;
+    const rows: readonly (readonly [MenuField, string])[] = [
+        ['level', `Level ${menu.level}`],
+        ['mode', `Mode ${menu.mode}`],
+        ['speed', `Speed ${menu.speed}`],
+        ['music', `Music ${String(menu.music)}`]
+    ];
+    const lines = rows.map(([field, label]) => fieldLine(field, label, menuField));
+    return overlay([...lines, '↑: field · ← →: adjust', 'Enter: confirm']);
 }
 
 function readyScreen(shell: Shell): HTMLElement {
@@ -102,6 +118,8 @@ function screenKey(shell: Shell): string {
         shell.menu.level,
         shell.menu.mode,
         shell.menu.speed,
+        shell.menu.music,
+        shell.menuField,
         tokensKey(shell),
         bonusKey(shell)
     ].join('|');

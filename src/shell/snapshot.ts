@@ -45,7 +45,7 @@ export function sessionSnapshot(shell: Shell): SessionSnapshot {
         };
     }
     if (shell.app.phase === 'title' || shell.app.phase === 'menu') {
-        return { kind: 'none' };
+        return { kind: 'none', menu: shell.menu, menuField: shell.menuField };
     }
     return { kind: 'solo', solo: soloSnapshot(shell) };
 }

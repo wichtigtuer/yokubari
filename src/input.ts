@@ -2,7 +2,7 @@ import { none, some } from './utils/result';
 import type { Option } from './utils/result';
 
 /** The domain actions a key press can mean (spec §5). */
-export type InputAction = 'cursor-left' | 'cursor-right' | 'soft-drop' | 'start' | 'swap';
+export type InputAction = 'cursor-left' | 'cursor-right' | 'menu-field' | 'soft-drop' | 'start' | 'swap';
 
 /** How the shell wants input delivered: discrete actions, plus soft drop as a held state. */
 export type InputHandlers = Readonly<{
@@ -14,6 +14,7 @@ const KEY_ACTIONS: Readonly<Record<string, InputAction>> = {
     ArrowDown: 'soft-drop',
     ArrowLeft: 'cursor-left',
     ArrowRight: 'cursor-right',
+    ArrowUp: 'menu-field',
     Enter: 'start',
     Space: 'swap'
 };

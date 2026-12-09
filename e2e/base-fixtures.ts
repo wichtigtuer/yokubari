@@ -48,11 +48,18 @@ const { expect } = test;
 
 /**
  * Test-mode entry point: `?test=1` freezes the real-time clock and attaches
- * `window.__pcTestApi` (see `src/test-api.ts`).
+ * `window.__pcTestApi` (see `src/test-api.ts`). Optional URL params pin the seed and, for
+ * bonus-round tests, preset the hatched count.
  */
-const gotoTestMode = async (page: Page, seed?: number): Promise<void> => {
-    const url = seed === undefined ? '/?test=1' : `/?test=1&seed=${seed}`;
-    await page.goto(url);
+const gotoTestMode = async (page: Page, seed?: number, hatched?: number): Promise<void> => {
+    const params = new URLSearchParams({ test: '1' });
+    if (seed !== undefined) {
+        params.set('seed', String(seed));
+    }
+    if (hatched !== undefined) {
+        params.set('hatched', String(hatched));
+    }
+    await page.goto(`/?${params.toString()}`);
     await page.waitForFunction(() => Boolean(window.__pcTestApi));
 };
 

@@ -9,6 +9,7 @@ type ShellCommand = InputAction | 'soft-drop-off' | 'soft-drop-on';
 const SHELL_COMMANDS: readonly ShellCommand[] = [
     'cursor-left',
     'cursor-right',
+    'menu-field',
     'soft-drop',
     'soft-drop-off',
     'soft-drop-on',

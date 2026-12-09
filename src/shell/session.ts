@@ -1,6 +1,7 @@
 import type { App, AppEvent } from '../game/phases';
 import type { BoardState, CursorPair, ObjectId, Progression } from '../contracts/types';
 import { INITIAL_SCORE, applyTickEvents } from '../game/score';
+import type { MenuField, MenuParams } from '../game/menu';
 import type { SideInput, VersusEvent, VersusState } from '../game/versus';
 import { adjustMenuField, defaultMenuParams } from '../game/menu';
 import { createVersus, startRound, tickVersus } from '../game/versus';
@@ -13,7 +14,6 @@ import { settleProgression, soloContext } from './tick-context';
 import type { BonusRound } from '../game/bonus';
 import { GAME_CONFIG } from '../contracts/config';
 import type { InputAction } from '../input';
-import type { MenuParams } from '../game/menu';
 import type { Option } from '../utils/result';
 import type { Rng } from '../utils/random';
 import type { ScoreState } from '../game/score';
@@ -33,8 +33,10 @@ export type Shell = {
     bonus: Option<BonusRound>;
     cursor: CursorPair;
     dirty: boolean;
+    hatchedPreset: number;
     lastSwap: Option<Readonly<{ carried: readonly ObjectId[]; pair: CursorPair }>>;
     menu: MenuParams;
+    menuField: MenuField;
     playerChoice: 1 | 2;
     progression: Progression;
     rngLeft: Rng;
@@ -47,15 +49,17 @@ export type Shell = {
 };
 
 /** The shell a page boots with: title screen, empty board, both RNG streams seeded. */
-export function createShell(seed: number): Shell {
+export function createShell(seed: number, hatchedPreset = 0): Shell {
     return {
         app: initialApp(),
         board: createEmptyBoard(),
         bonus: none(),
         cursor: INITIAL_CURSOR,
         dirty: true,
+        hatchedPreset,
         lastSwap: none(),
         menu: defaultMenuParams(GAME_CONFIG),
+        menuField: 'level',
         playerChoice: 1,
         progression: initialProgression(1, GAME_CONFIG),
         rngLeft: createRng(seed),
@@ -92,7 +96,7 @@ function setupGame(shell: Shell): void {
         return;
     }
     shell.versus = none();
-    shell.score = INITIAL_SCORE;
+    shell.score = { hatched: shell.hatchedPreset, score: 0 };
     setupStage(shell, 1);
 }
 
@@ -207,7 +211,7 @@ function handleStart(shell: Shell): void {
     }
 }
 
-/** Left/Right by phase: player count on the title, level on the menu, the cursor while playing. */
+/** Left/Right by phase: player count on the title, the menu field on the menu, the cursor in play. */
 function handleCursor(shell: Shell, direction: -1 | 1): void {
     const { phase } = shell.app;
     if (phase === 'title') {
@@ -215,13 +219,24 @@ function handleCursor(shell: Shell, direction: -1 | 1): void {
         return;
     }
     if (phase === 'menu') {
-        shell.menu = adjustMenuField(shell.menu, 'level', direction, GAME_CONFIG);
+        shell.menu = adjustMenuField(shell.menu, shell.menuField, direction, GAME_CONFIG);
         return;
     }
     if (phase === 'playing') {
         shell.cursor = CURSOR_MOVES[direction](shell.cursor);
         shell.dirty = true;
     }
+}
+
+const MENU_FIELDS: readonly MenuField[] = ['level', 'mode', 'speed', 'music'];
+
+/** Up on the menu: cycle which field Left/Right adjusts (spec §13). */
+function handleMenuField(shell: Shell): void {
+    if (shell.app.phase !== 'menu') {
+        return;
+    }
+    const current = MENU_FIELDS.indexOf(shell.menuField);
+    shell.menuField = MENU_FIELDS[(current + 1) % MENU_FIELDS.length];
 }
 
 /** The board the swap acts on: the versus left board (keyboard player) or the solo board. */
@@ -270,6 +285,7 @@ const ACTION_HANDLERS: Readonly<Record<InputAction, (shell: Shell) => void>> = {
     'cursor-right': (shell) => {
         handleCursor(shell, 1);
     },
+    'menu-field': handleMenuField,
     'soft-drop': ignoreSoftDrop,
     start: handleStart,
     swap: handleSwap
